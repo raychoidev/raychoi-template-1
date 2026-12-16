@@ -33,5 +33,9 @@ export const reports = pgTable(
     unique("reports_reporter_post_unique").on(t.reporterId, t.postId),
     unique("reports_reporter_comment_unique").on(t.reporterId, t.commentId),
     index("reports_status_created_at_idx").on(t.status, t.createdAt.desc()),
+    index("reports_reporter_created_at_idx").on(t.reporterId, t.createdAt.desc()),
+    // 글/댓글 삭제 시 cascade가 신고를 찾는 데 쓰인다.
+    index("reports_post_id_idx").on(t.postId),
+    index("reports_comment_id_idx").on(t.commentId),
   ],
 ).enableRLS()

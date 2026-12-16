@@ -1,5 +1,6 @@
 "use client"
 
+import { unstable_rethrow } from "next/navigation"
 import { useState, useTransition } from "react"
 import type { ActionResult } from "@/lib/action-result"
 
@@ -14,7 +15,15 @@ export function useAction<I, R>(action: (input: I) => Promise<ActionResult<R>>) 
 
   function run(input: I, onSuccess?: (data: R) => void) {
     startTransition(async () => {
-      const result = await action(input)
+      let result: ActionResult<R>
+      try {
+        result = await action(input)
+      } catch (caught) {
+        unstable_rethrow(caught) // redirect 등 Next 제어 흐름은 그대로 통과
+        // 네트워크 단절 등 호출 자체가 실패한 경우. 에러 화면 대신 폼 안에 안내한다.
+        setError("네트워크 오류로 요청을 보내지 못했습니다. 연결을 확인하고 다시 시도해 주세요.")
+        return
+      }
       if (result.ok) {
         setError(null)
         setFieldErrors({})

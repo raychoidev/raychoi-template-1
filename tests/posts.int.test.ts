@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest"
+import { db } from "@/db"
+import { posts } from "@/db/schema"
 import { createComment } from "@/features/comments/actions"
 import { listComments } from "@/features/comments/queries"
 import { createPost, deletePost, toggleLike, updatePost } from "@/features/posts/actions"
@@ -58,7 +60,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("게시글 · 댓글 · 좋아�
     expect(await getPost("00000000-0000-4000-8000-000000000000", null)).toBeNull()
   })
 
-  it("남의 글은 수정·삭제할 수 없고, 관리자는 삭제할 수 있다", async () => {
+  it("관리자도 남의 글을 수정할 수는 없다(삭제만 가능)", async () => {
+    loginAs(admin)
+    expect(await updatePost({ id: postId, title: "관리자 수정", body: "x" })).toEqual({
+      ok: false,
+      error: "권한이 없습니다.",
+    })
+  })
+
+  it("남의 글은 수정·삭제할 수 없다", async () => {
     loginAs(bob)
     expect(await updatePost({ id: postId, title: "해킹", body: "x" })).toEqual({ ok: false, error: "권한이 없습니다." })
     expect(await deletePost({ id: postId })).toEqual({ ok: false, error: "권한이 없습니다." })
@@ -109,8 +119,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("게시글 · 댓글 · 좋아�
   })
 
   it("목록은 최신순 + 페이지네이션 + 작성자 필터", async () => {
-    loginAs(bob)
-    for (let i = 1; i <= 21; i++) await captureRedirect(() => createPost({ title: `bob ${i}`, body: "x" }))
+    // 액션은 rate limit이 있으므로, 대량 데이터는 DB에 직접 넣는다.
+    await db.insert(posts).values(
+      Array.from({ length: 21 }, (_, i) => ({
+        authorId: bob.id,
+        title: `bob ${i + 1}`,
+        body: "x",
+        createdAt: new Date(Date.now() + i * 1000),
+      })),
+    )
 
     const first = await listPosts({ page: 1, viewerId: null, authorId: bob.id })
     expect(first.items).toHaveLength(20)

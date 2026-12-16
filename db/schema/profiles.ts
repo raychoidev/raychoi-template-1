@@ -25,6 +25,12 @@ export const profiles = pgTable(
   },
   (t) => [
     check("profiles_handle_format", sql`${t.handle} ~ '^[a-z0-9_]{3,20}$'`),
+    check("profiles_display_name_length", sql`char_length(${t.displayName}) <= 50`),
     check("profiles_bio_length", sql`char_length(${t.bio}) <= 300`),
+    // 외부 이미지는 https만, 길이 제한. (가입 메타데이터는 사용자가 임의로 채울 수 있다)
+    check(
+      "profiles_avatar_url_format",
+      sql`char_length(${t.avatarUrl}) <= 500 and ${t.avatarUrl} ~ '^https://[^[:space:]]+$'`,
+    ),
   ],
 ).enableRLS()

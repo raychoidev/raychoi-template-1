@@ -6,9 +6,18 @@ import { db } from "@/db"
 import { reports } from "@/db/schema"
 import { ActionError, adminAction, userAction } from "@/lib/action"
 import { isForeignKeyViolation, isUniqueViolation } from "@/lib/db-errors"
+import { assertWithinRateLimit } from "@/lib/rate-limit"
+import { REPORT_RATE_LIMIT } from "./constants"
 import { createReportSchema, setReportStatusSchema } from "./schema"
 
 export const createReport = userAction(createReportSchema, async ({ input, user }) => {
+  await assertWithinRateLimit({
+    table: reports,
+    ownerColumn: reports.reporterId,
+    createdAtColumn: reports.createdAt,
+    ownerId: user.id,
+    limit: REPORT_RATE_LIMIT,
+  })
   try {
     await db.insert(reports).values({
       reporterId: user.id,

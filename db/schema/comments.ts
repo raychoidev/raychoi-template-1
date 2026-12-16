@@ -22,6 +22,7 @@ export const comments = pgTable(
   (t) => [
     index("comments_post_id_created_at_idx").on(t.postId, t.createdAt),
     index("comments_parent_id_idx").on(t.parentId),
+    index("comments_author_created_at_idx").on(t.authorId, t.createdAt.desc()),
     check("comments_body_length", sql`char_length(${t.body}) between 1 and 2000`),
   ],
 ).enableRLS()

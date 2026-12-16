@@ -16,7 +16,8 @@ export const posts = pgTable(
   },
   (t) => [
     index("posts_created_at_idx").on(t.createdAt.desc()),
-    index("posts_author_id_idx").on(t.authorId),
+    // 프로필의 글 목록 + 작성 빈도 제한(rate limit) 조회에 쓰인다.
+    index("posts_author_created_at_idx").on(t.authorId, t.createdAt.desc()),
     check("posts_title_length", sql`char_length(${t.title}) between 1 and 120`),
     check("posts_body_length", sql`char_length(${t.body}) between 1 and 10000`),
   ],
@@ -34,5 +35,5 @@ export const postLikes = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.postId, t.profileId] })],
+  (t) => [primaryKey({ columns: [t.postId, t.profileId] }), index("post_likes_profile_id_idx").on(t.profileId)],
 ).enableRLS()

@@ -1,5 +1,5 @@
 {
-  "id": "9a2810ed-014c-4797-a84c-1a4d63c2bb21",
+  "id": "b1e502b2-efcd-4807-bffa-77a8b99de70f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -83,6 +83,27 @@
               "expression": "parent_id",
               "isExpression": false,
               "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "comments_author_created_at_idx": {
+          "name": "comments_author_created_at_idx",
+          "columns": [
+            {
+              "expression": "author_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
               "nulls": "last"
             }
           ],
@@ -234,9 +255,17 @@
           "name": "profiles_handle_format",
           "value": "\"profiles\".\"handle\" ~ '^[a-z0-9_]{3,20}$'"
         },
+        "profiles_display_name_length": {
+          "name": "profiles_display_name_length",
+          "value": "char_length(\"profiles\".\"display_name\") <= 50"
+        },
         "profiles_bio_length": {
           "name": "profiles_bio_length",
           "value": "char_length(\"profiles\".\"bio\") <= 300"
+        },
+        "profiles_avatar_url_format": {
+          "name": "profiles_avatar_url_format",
+          "value": "char_length(\"profiles\".\"avatar_url\") <= 500 and \"profiles\".\"avatar_url\" ~ '^https://[^[:space:]]+$'"
         }
       },
       "isRLSEnabled": true
@@ -265,7 +294,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "post_likes_profile_id_idx": {
+          "name": "post_likes_profile_id_idx",
+          "columns": [
+            {
+              "expression": "profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "post_likes_post_id_posts_id_fk": {
           "name": "post_likes_post_id_posts_id_fk",
@@ -368,13 +413,19 @@
           "method": "btree",
           "with": {}
         },
-        "posts_author_id_idx": {
-          "name": "posts_author_id_idx",
+        "posts_author_created_at_idx": {
+          "name": "posts_author_created_at_idx",
           "columns": [
             {
               "expression": "author_id",
               "isExpression": false,
               "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
               "nulls": "last"
             }
           ],
@@ -486,6 +537,57 @@
               "expression": "created_at",
               "isExpression": false,
               "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reports_reporter_created_at_idx": {
+          "name": "reports_reporter_created_at_idx",
+          "columns": [
+            {
+              "expression": "reporter_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reports_post_id_idx": {
+          "name": "reports_post_id_idx",
+          "columns": [
+            {
+              "expression": "post_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reports_comment_id_idx": {
+          "name": "reports_comment_id_idx",
+          "columns": [
+            {
+              "expression": "comment_id",
+              "isExpression": false,
+              "asc": true,
               "nulls": "last"
             }
           ],

@@ -24,7 +24,12 @@ export function LoginForm({ next, callbackFailed }: { next?: string; callbackFai
           run({ email, password, next })
         }}
       >
-        <FormError message={error ?? (callbackFailed ? "로그인을 완료하지 못했습니다. 다시 시도해 주세요." : null)} />
+        <FormError
+          message={
+            error ??
+            (callbackFailed ? "로그인을 완료하지 못했습니다. 이메일 인증을 마쳤다면 아래에서 로그인해 주세요." : null)
+          }
+        />
         <Field label="이메일" htmlFor="email" errors={fieldErrors.email}>
           <Input
             id="email"
@@ -48,6 +53,11 @@ export function LoginForm({ next, callbackFailed }: { next?: string; callbackFai
         <Button type="submit" className="w-full" disabled={isPending}>
           로그인
         </Button>
+        <p className="text-right text-sm">
+          <Link href="/forgot-password" className="text-muted-foreground underline underline-offset-4">
+            비밀번호를 잊으셨나요?
+          </Link>
+        </p>
       </form>
       <GoogleButton next={next} />
       <p className="text-center text-sm text-muted-foreground">

@@ -6,6 +6,9 @@ export type ReportReason = (typeof REPORT_REASONS)[number]
 export const REPORT_STATUSES = ["pending", "reviewed", "resolved", "dismissed"] as const
 export type ReportStatus = (typeof REPORT_STATUSES)[number]
 
+/** 사용자당 신고 빈도 제한. */
+export const REPORT_RATE_LIMIT = { max: 20, windowMinutes: 60 } as const
+
 export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   spam: "스팸·광고",
   abuse: "욕설·괴롭힘",

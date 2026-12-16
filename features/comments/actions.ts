@@ -6,9 +6,18 @@ import { db } from "@/db"
 import { comments } from "@/db/schema"
 import { ActionError, assertOwnerOrAdmin, userAction } from "@/lib/action"
 import { isForeignKeyViolation } from "@/lib/db-errors"
+import { assertWithinRateLimit } from "@/lib/rate-limit"
+import { COMMENT_RATE_LIMIT } from "./constants"
 import { commentIdSchema, createCommentSchema } from "./schema"
 
 export const createComment = userAction(createCommentSchema, async ({ input, user }) => {
+  await assertWithinRateLimit({
+    table: comments,
+    ownerColumn: comments.authorId,
+    createdAtColumn: comments.createdAt,
+    ownerId: user.id,
+    limit: COMMENT_RATE_LIMIT,
+  })
   if (input.parentId) {
     const [parent] = await db
       .select({ postId: comments.postId, parentId: comments.parentId })

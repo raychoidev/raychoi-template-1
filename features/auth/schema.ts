@@ -13,5 +13,14 @@ export const signupSchema = z
     message: "비밀번호가 일치하지 않습니다.",
   })
 
+export const forgotPasswordSchema = z.object({ email })
+
+export const resetPasswordSchema = z
+  .object({ password, confirmPassword: z.string() })
+  .refine((v) => v.password === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "비밀번호가 일치하지 않습니다.",
+  })
+
 export const oauthSchema = z.object({ next })
 export const emptySchema = z.object({})

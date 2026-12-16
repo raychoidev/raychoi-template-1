@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { LoginForm } from "@/features/auth/components/login-form"
 import { safeNextPath } from "@/lib/auth/redirect"
 
-export const metadata: Metadata = { title: "로그인" }
+export const metadata: Metadata = { title: "로그인", robots: { index: false } }
 
 export default async function LoginPage({
   searchParams,

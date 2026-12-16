@@ -1,15 +1,22 @@
 import { randomUUID } from "node:crypto"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { profiles } from "@/db/schema"
 import type { Viewer } from "@/lib/auth/viewer"
 import { setViewer } from "./viewer-state"
 
+/** auth.users에 행만 넣는다(가입 트리거가 profiles를 만든다). 메타데이터는 가입 API로 임의 입력이 가능한 값이다. */
+export async function insertAuthUser(metadata: Record<string, unknown> = {}): Promise<string> {
+  const id = randomUUID()
+  await db.execute(
+    sql`insert into auth.users (id, email, raw_user_meta_data) values (${id}, ${`${id.slice(0, 8)}@example.com`}, ${JSON.stringify(metadata)}::jsonb)`,
+  )
+  return id
+}
+
 /** auth.users에 행을 넣으면 가입 트리거가 profiles를 만든다. 실제 가입 경로와 동일하게 검증된다. */
 export async function createUser(options: { role?: "user" | "admin"; handle?: string } = {}): Promise<Viewer> {
-  const id = randomUUID()
-  const email = `${options.handle ?? "user"}-${id.slice(0, 8)}@example.com`
-  await db.execute(`insert into auth.users (id, email) values ('${id}', '${email}')` as never)
+  const id = await insertAuthUser()
   if (options.role || options.handle) {
     await db
       .update(profiles)

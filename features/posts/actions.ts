@@ -6,7 +6,9 @@ import { redirect } from "next/navigation"
 import { db } from "@/db"
 import { postLikes, posts } from "@/db/schema"
 import { ActionError, assertOwnerOrAdmin, userAction } from "@/lib/action"
+import { assertWithinRateLimit } from "@/lib/rate-limit"
 import { isForeignKeyViolation } from "@/lib/db-errors"
+import { POST_RATE_LIMIT } from "./constants"
 import { postFieldsSchema, postIdSchema, updatePostSchema } from "./schema"
 
 async function findPostOrThrow(id: string) {
@@ -20,6 +22,13 @@ async function findPostOrThrow(id: string) {
 }
 
 export const createPost = userAction(postFieldsSchema, async ({ input, user }) => {
+  await assertWithinRateLimit({
+    table: posts,
+    ownerColumn: posts.authorId,
+    createdAtColumn: posts.createdAt,
+    ownerId: user.id,
+    limit: POST_RATE_LIMIT,
+  })
   const [created] = await db
     .insert(posts)
     .values({ authorId: user.id, ...input })
@@ -28,8 +37,9 @@ export const createPost = userAction(postFieldsSchema, async ({ input, user }) =
   redirect(`/posts/${created!.id}`)
 })
 
+/** 수정은 작성자 본인만 가능하다. (관리자는 삭제로만 개입한다 — 남의 글을 고쳐 쓰지 않는다) */
 export const updatePost = userAction(updatePostSchema, async ({ input: { id, ...fields }, user }) => {
-  assertOwnerOrAdmin(user, (await findPostOrThrow(id)).authorId)
+  if ((await findPostOrThrow(id)).authorId !== user.id) throw new ActionError("권한이 없습니다.")
   await db.update(posts).set(fields).where(eq(posts.id, id))
   revalidatePath("/")
   redirect(`/posts/${id}`)
