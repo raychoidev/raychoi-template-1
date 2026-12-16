@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Toaster } from "sonner"
+import { Toaster } from "@/components/layout/toaster"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
 import { ThemeProvider } from "@/components/layout/theme-provider"
@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SiteHeader viewer={viewer} />
           <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
           <SiteFooter />
-          <Toaster position="top-center" />
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

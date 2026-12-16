@@ -7,20 +7,21 @@ import { FormError } from "@/components/ui/form-error"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useAction } from "@/hooks/use-action"
-import type { ActionResult } from "@/lib/action-result"
+import { createPost, updatePost } from "../actions"
 import { POST_LIMITS } from "../constants"
 
 type PostFormProps = {
+  /** 있으면 수정 모드. 없으면 새 글 작성. 성공하면 액션이 상세 페이지로 redirect한다. */
+  postId?: string
   initial?: { title: string; body: string }
-  submitLabel: string
-  /** 작성은 createPost, 수정은 id를 묶은 updatePost를 넘긴다. 성공 시 액션이 redirect한다. */
-  onSubmit: (input: { title: string; body: string }) => Promise<ActionResult<unknown>>
 }
 
-export function PostForm({ initial, submitLabel, onSubmit }: PostFormProps) {
+export function PostForm({ postId, initial }: PostFormProps) {
   const [title, setTitle] = useState(initial?.title ?? "")
   const [body, setBody] = useState(initial?.body ?? "")
-  const { run, isPending, error, fieldErrors } = useAction(onSubmit)
+  const { run, isPending, error, fieldErrors } = useAction((input: { title: string; body: string }) =>
+    postId ? updatePost({ id: postId, ...input }) : createPost(input),
+  )
 
   return (
     <form
@@ -51,7 +52,7 @@ export function PostForm({ initial, submitLabel, onSubmit }: PostFormProps) {
         />
       </Field>
       <Button type="submit" disabled={isPending}>
-        {submitLabel}
+        {postId ? "저장" : "등록"}
       </Button>
     </form>
   )

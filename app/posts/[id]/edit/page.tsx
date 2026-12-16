@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
-import { updatePost } from "@/features/posts/actions"
 import { PostForm } from "@/features/posts/components/post-form"
 import { getPost } from "@/features/posts/queries"
 import { requireViewerForPage } from "@/lib/auth/guards"
@@ -18,15 +17,10 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
   if (!post) notFound()
   if (post.author.id !== viewer.id) redirect(`/posts/${post.id}`)
 
-  async function submit(input: { title: string; body: string }) {
-    "use server"
-    return updatePost({ id: post!.id, ...input })
-  }
-
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">글 수정</h1>
-      <PostForm initial={{ title: post.title, body: post.body }} submitLabel="저장" onSubmit={submit} />
+      <PostForm postId={post.id} initial={{ title: post.title, body: post.body }} />
     </div>
   )
 }

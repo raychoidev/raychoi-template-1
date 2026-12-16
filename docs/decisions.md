@@ -48,6 +48,14 @@
 
 ## 도구
 
+**rate limit은 "최근 행 수 세기".** Upstash 같은 외부 서비스 없이 DB 한 번 조회로 글·댓글·신고 도배를 막는다(사용자 수 소규모 가정). 재검토: 로그인 시도·API 단위 제한이나 초당 요청 제한이 필요해지면 전용 서비스(Upstash Ratelimit 등)를 조사한다.
+
+**E2E는 Playwright + 가짜 인증 서버.** 실제 Supabase 없이 CI에서 재현 가능하게 돌리는 것이 목적이고, Supabase 자체는 검증 대상이 아니다. 재검토: Supabase CLI 로컬 스택(`supabase start`)을 CI에서 쓸 만큼 가벼워지면 가짜 서버를 걷어낸다.
+
+**드롭다운·팝오버는 Radix.** 포커스 관리·키보드·접근성을 직접 구현하지 않는다(shadcn이 쓰는 같은 기반).
+
+**의존성은 Dependabot 주간 PR.** 템플릿은 최신 메이저를 쓰므로 생태계 마찰이 생기면 `docs/decisions.md`의 고정 사유(예: TypeScript 6)를 갱신한다. `pnpm audit`의 drizzle-kit → esbuild 경고는 개발 도구 한정이라 수용했다(런타임 번들에 포함되지 않음).
+
 **Server Action 래퍼를 직접 구현(`lib/action.ts`, 약 60줄).** 인증·검증·에러 변환만 필요해서 라이브러리 없이 충분하다.
 재검토: 미들웨어 체인·rate limit·클라이언트 훅이 필요해지면 `next-safe-action`을 도입한다.
 

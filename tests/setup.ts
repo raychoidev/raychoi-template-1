@@ -1,7 +1,8 @@
 import { vi } from "vitest"
 
 // DB 통합 테스트: @/db가 읽는 DATABASE_URL을 테스트 DB로 지정한다.
-if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
+// TEST_DATABASE_URL이 없으면 통합 테스트는 skip되지만 @/db import는 평가되므로, 연결하지 않는 자리표시 값을 둔다(postgres-js는 지연 연결).
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://unused:unused@localhost:1/unused"
 
 // Next 런타임 밖에서 동작하도록 Next 전용 API를 대체한다.
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))

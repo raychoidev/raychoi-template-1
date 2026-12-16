@@ -15,3 +15,7 @@ next-env.d.ts
 # 패키지 매니저는 pnpm 하나만 사용
 package-lock.json
 yarn.lock
+
+# Playwright
+test-results
+playwright-report

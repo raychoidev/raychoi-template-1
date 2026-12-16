@@ -7,15 +7,15 @@ Next.js 16 + Supabase 위에서 인증·게시글·댓글·좋아요·신고/관
 
 ## 포함된 것
 
-| 영역   | 내용                                                                                           |
-| ------ | ---------------------------------------------------------------------------------------------- |
-| 인증   | 이메일/비밀번호 + Google 로그인, 세션 갱신(`proxy.ts`), 보호 경로, 로그인 후 복귀              |
-| 게시판 | 글 작성·수정·삭제·목록(페이지네이션)·상세, 좋아요(낙관적 업데이트)                             |
-| 댓글   | 댓글 + 답글(1단계), 삭제                                                                       |
-| 운영   | 신고(글/댓글) → 관리자 신고 목록·상태 변경, 관리자는 모든 글/댓글 삭제 가능                    |
-| 프로필 | 공개 프로필 페이지(`/u/handle`), 설정(핸들·이름·소개), 가입 시 자동 생성                       |
-| 기반   | Drizzle 스키마·마이그레이션, 전 테이블 RLS, Server Action 래퍼, SEO(sitemap/robots), 다크 모드 |
-| 품질   | 타입체크·ESLint(구조 규칙)·Prettier·Vitest(순수 로직 + 실제 DB 통합 테스트)·CI                 |
+| 영역   | 내용                                                                                                                 |
+| ------ | -------------------------------------------------------------------------------------------------------------------- |
+| 인증   | 이메일/비밀번호 + Google 로그인, 비밀번호 재설정, 세션 갱신(`proxy.ts`), 보호 경로, 로그인 후 복귀                   |
+| 게시판 | 글 작성·수정·삭제·목록(페이지네이션)·상세, 좋아요(낙관적 업데이트)                                                   |
+| 댓글   | 댓글 + 답글(1단계), 삭제                                                                                             |
+| 운영   | 신고(글/댓글) → 관리자 신고 목록·상태 필터·변경, 관리자는 모든 글/댓글 삭제 가능, 글·댓글·신고 도배 방지(rate limit) |
+| 프로필 | 공개 프로필 페이지(`/u/handle`), 설정(핸들·이름·소개), 가입 시 자동 생성                                             |
+| 기반   | Drizzle 스키마·마이그레이션, 전 테이블 RLS, Server Action 래퍼, SEO(sitemap/robots), 다크 모드                       |
+| 품질   | 타입체크·ESLint(구조 규칙)·Prettier·Vitest(순수 로직 + 실제 DB 통합 테스트)·Playwright E2E·CI                        |
 
 의도적으로 **뺀 것**(i18n, DM, 팔로우, AI 검색, 이미지 업로드, 알림, 약관 페이지)은 [`docs/modules.md`](./docs/modules.md)에 추가 절차가 있다.
 
@@ -72,6 +72,17 @@ Supabase의 `auth` 스키마는 `tests/stub-supabase-auth.sql`의 최소 스텁�
 ```bash
 createdb starter_test
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/starter_test pnpm test
+```
+
+### E2E 테스트 (Playwright)
+
+`e2e/board.spec.ts`는 로그인 → 글쓰기 → 좋아요 → 댓글 → 신고 → 관리자 처리 흐름을 실제 브라우저로 돌린다.
+운영과 같은 빌드를 띄우고, Supabase Auth는 가짜 서버(`e2e/support/mock-auth-server.mjs`)로 대체한다. **우리 앱의 흐름만 검증**하며, 실제 이메일 발송·Google OAuth·토큰 서명은 검증하지 않는다 → 새 프로젝트에 Supabase를 연결한 뒤 한 번은 직접 눌러 확인한다.
+
+```bash
+pnpm exec playwright install chromium   # 최초 1회
+createdb starter_e2e_test
+E2E_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/starter_e2e_test pnpm test:e2e
 ```
 
 ### 새 기능 추가

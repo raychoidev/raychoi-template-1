@@ -57,6 +57,8 @@
   나중에 클라이언트에서 직접 읽어야 하는 기능(Realtime 등)을 추가할 때만 _그 테이블에 한해_ 최소 정책을 추가한다.
 - **역할**: `profiles.role`(`user` | `admin`). 관리자 지정은 SQL로만 한다(README 참고). 앱에서 role을 바꾸는 경로는 없다.
 - **입력**: 길이·형식 제한은 zod(서버)와 DB check 제약(최후 방어선)이 같은 값을 쓴다. 폼의 `maxLength`는 편의일 뿐 보안이 아니다.
+- **rate limit**: 글·댓글·신고는 최근 N분간 본인이 만든 행 수를 세어 제한한다(`lib/rate-limit.ts`, 추가 인프라 없음). 가입·로그인 시도 제한은 Supabase Auth 설정(Attack Protection)에서 켠다.
+- **가입 트리거 입력 정리**: 가입 메타데이터의 이름·아바타 URL은 트리거가 길이·https 여부를 검사해 복사한다(클라이언트가 가입 API를 직접 호출해도 안전).
 - **오픈 리다이렉트**: `next` 파라미터는 항상 `safeNextPath`를 통과한다.
 - **프로필 자동 생성**: `auth.users` INSERT 트리거(`handle_new_user`, `db/migrations/0001_*`). 이메일은 `profiles`에 복제하지 않는다.
 
@@ -77,6 +79,7 @@
 ## 7. 알려진 동작
 
 - `notFound()`는 응답이 스트리밍을 시작한 뒤에는 HTTP 200으로 나가고, 대신 Next가 `<meta name="robots" content="noindex">`를 넣는다(공식 동작). 검색 노출에는 영향이 없다.
+- 레거시 대칭키(HS256) 프로젝트에서는 `getClaims()`가 로컬 검증 대신 Auth 서버 왕복(`getUser`)으로 대체된다. 동작은 같고 요청당 지연만 늘어난다. 비대칭 키로 전환하면 사라진다.
 - `getClaims()`는 JWT를 로컬 검증하므로 토큰 폐기(강제 로그아웃·차단)가 JWT 만료(기본 1시간)까지 늦게 반영될 수 있다. 즉시 반영이 필요한 기능은 `supabase.auth.getUser()`를 쓴다.
 
 ## 8. 테스트 전략
@@ -84,4 +87,5 @@
 - **순수 로직**(스키마, 트리 빌더, 리다이렉트 검증, 페이지네이션): `*.test.ts`, 빠르고 DB 없음.
 - **DB가 걸린 동작**(제약, 트리거, 집계, 권한): `tests/*.int.test.ts`. `TEST_DATABASE_URL`이 있을 때만 실행되고, 실제 마이그레이션을 적용한 Postgres에서 돈다.
   세션·Next API는 `tests/setup.ts`에서 대체하므로 Supabase 없이 액션 전체(인증·검증·권한·DB)를 검증한다.
-- UI 컴포넌트는 props만 받으므로 화면 확인은 브라우저/E2E로 한다. 필요해질 때 Playwright를 도입한다.
+- **E2E**: `e2e/*.spec.ts`(Playwright). 핵심 사용자 흐름만, 운영 빌드 + 가짜 Supabase Auth 서버로 돌린다. Supabase 자체(메일·OAuth·토큰 서명)는 검증하지 않으므로 실제 연결 후 수동 확인이 필요하다.
+  시나리오는 "깨지면 서비스가 멈추는 흐름"만 둔다. 화면 세부는 넣지 않는다(문구가 바뀔 때마다 깨진다).

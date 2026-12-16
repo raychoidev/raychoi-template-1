@@ -1,5 +1,6 @@
 import "server-only"
 import { eq, sql } from "drizzle-orm"
+import { cache } from "react"
 import { db } from "@/db"
 import { posts, profiles } from "@/db/schema"
 
@@ -13,7 +14,8 @@ export type ProfileDetail = {
   postCount: number
 }
 
-export async function getProfileByHandle(handle: string): Promise<ProfileDetail | null> {
+/** generateMetadata와 page가 같은 요청에서 함께 부르므로 요청 단위로 캐시한다. */
+export const getProfileByHandle = cache(async (handle: string): Promise<ProfileDetail | null> => {
   const [row] = await db
     .select({
       id: profiles.id,
@@ -28,4 +30,4 @@ export async function getProfileByHandle(handle: string): Promise<ProfileDetail 
     .where(eq(profiles.handle, handle))
     .limit(1)
   return row ?? null
-}
+})

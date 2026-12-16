@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # 의존성이 매우 최신 버전 위주라(예: ESLint/Vitest 메이저) 작은 업데이트를 자주, 묶어서 받는다.
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

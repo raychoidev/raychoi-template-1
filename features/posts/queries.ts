@@ -1,5 +1,6 @@
 import "server-only"
 import { desc, eq, sql } from "drizzle-orm"
+import { cache } from "react"
 import { db } from "@/db"
 import { comments, postLikes, posts, profiles } from "@/db/schema"
 import { PAGE_SIZE, slicePage } from "@/lib/pagination"
@@ -49,7 +50,8 @@ export async function listPosts({ page, viewerId, authorId }: ListOptions) {
   return { items, hasNext }
 }
 
-export async function getPost(id: string, viewerId: string | null): Promise<PostDetail | null> {
+/** generateMetadata와 page가 같은 요청에서 함께 부르므로 요청 단위로 캐시한다. */
+export const getPost = cache(async (id: string, viewerId: string | null): Promise<PostDetail | null> => {
   const [row] = await db
     .select({ ...postColumns(viewerId), body: posts.body })
     .from(posts)
@@ -57,4 +59,4 @@ export async function getPost(id: string, viewerId: string | null): Promise<Post
     .where(eq(posts.id, id))
     .limit(1)
   return row ?? null
-}
+})
