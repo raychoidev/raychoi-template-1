@@ -1,0 +1,17 @@
+node_modules
+.pnpm-store
+.next
+out
+coverage
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.vercel
+
+# 환경변수 — .env.example만 커밋한다
+.env
+.env*.local
+
+# 패키지 매니저는 pnpm 하나만 사용
+package-lock.json
+yarn.lock
