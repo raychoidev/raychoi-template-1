@@ -5,6 +5,12 @@ Next.js 16 + Supabase 위에서 인증·게시글·댓글·좋아요·신고/관
 
 > 이 템플릿의 핵심은 코드가 아니라 [`CLAUDE.md`](./CLAUDE.md)의 철학이다. 기능은 지우고 바꿔도 되지만, 구조 원칙은 린트가 지켜준다.
 
+## 철학 (세 줄)
+
+- **AI로 빠르게, 그러나 대충 만들지 않는다.** 소규모 프로젝트에 맞는 직관적인 구조에, 보안·가독성·확장성의 기준선을 처음부터 깐다.
+- **고정된 것은 Next.js + Supabase 둘뿐.** ORM·UI 라이브러리·폼·검색·결제 같은 나머지는 프로젝트마다 *그 시점의 골드 스탠다드*를 조사해서 고른다. 이 템플릿의 선택도 "만든 시점의 최적"일 뿐이며, 근거와 재검토 조건은 [`docs/decisions.md`](./docs/decisions.md)에 있다.
+- **되돌리기 어려운 것(DB·보안·계층 구조)은 정석으로, 쉽게 바꿀 것(문구·세부 UI·성능 튜닝)은 프로토타입 우선으로.**
+
 ## 포함된 것
 
 | 영역   | 내용                                                                                                                 |
@@ -18,6 +24,47 @@ Next.js 16 + Supabase 위에서 인증·게시글·댓글·좋아요·신고/관
 | 품질   | 타입체크·ESLint(구조 규칙)·Prettier·Vitest(순수 로직 + 실제 DB 통합 테스트)·Playwright E2E·CI                        |
 
 의도적으로 **뺀 것**(i18n, DM, 팔로우, AI 검색, 이미지 업로드, 알림, 약관 페이지)은 [`docs/modules.md`](./docs/modules.md)에 추가 절차가 있다.
+
+## 구조 한눈에
+
+**기능 하나 = `features/<이름>/` 폴더 하나.** 지우면 그 기능만 사라지고 나머지는 멀쩡하다.
+
+```
+app/             라우트(페이지). 데이터를 가져와 화면에 넘기기만 한다 — 비즈니스 로직 없음
+features/<x>/    기능 단위 수직 슬라이스 (auth · posts · comments · reports · profiles)
+  queries.ts       읽기 (server-only)
+  actions.ts       쓰기 ("use server", lib/action.ts 래퍼 사용)
+  schema.ts        zod 입력 규칙 — 서버 검증의 단일 출처
+  components/      UI. props만 받는다
+components/      여러 기능이 같이 쓰는 UI (ui/ 기본 요소, layout/ 셸)
+lib/             공통 코드 (action 래퍼, 인증, supabase, rate limit)
+db/              Drizzle 스키마 + SQL 마이그레이션
+e2e/ tests/      브라우저 E2E · 단위/DB 통합 테스트
+```
+
+```
+읽기  page(app/) ─ queries.ts ─ DB          → 결과를 props로 컴포넌트에 전달
+쓰기  폼 ─ actions.ts ─ lib/action.ts(① 로그인 ② zod 검증 ③ 실행) ─ DB ─ 화면 갱신
+```
+
+지켜지는 규칙 세 가지 (1번은 ESLint가 막는다):
+
+1. **UI는 데이터 소스를 모른다.** `components/`는 DB·세션·queries를 import할 수 없다.
+2. **모든 쓰기는 `lib/action.ts` 하나를 통과한다.** 인증·검증이 빠진 쓰기를 만들 수 없다.
+3. **DB는 기본이 잠금이다.** 모든 테이블에 RLS가 켜져 있고 정책이 없어 브라우저에서 직접 접근할 수 없다. 서버 코드가 소유자·권한을 직접 확인한다.
+
+자세한 내용은 [`docs/architecture.md`](./docs/architecture.md).
+
+## AI와 함께 쓰기
+
+1. 새 프로젝트에서 [`CONTEXT.md`](./CONTEXT.md)를 먼저 채운다 (무엇을, 누구를 위해, 핵심 기능). AI는 이 파일과 `CLAUDE.md`를 가장 먼저 읽는다.
+2. 기능을 시킬 때는 "`features/posts`와 같은 모양으로 `<기능>`을 만들어줘"처럼 **가장 비슷한 기존 feature를 지목**한다. 규칙 문서보다 기존 코드를 따라 하는 쪽이 정확하다.
+3. 끝났다는 기준은 `pnpm check` 통과다. (DB를 건드렸다면 통합 테스트도)
+4. 새 기술을 고를 때는 이 템플릿의 선택을 따르지 말고 **그 시점의 표준을 조사**하게 한다. 바꿨다면 `docs/decisions.md`부터 고친다.
+
+## 필요한 환경
+
+Node 22 이상, pnpm 10, Supabase 계정. 통합·E2E 테스트에는 로컬 Postgres(테스트용 일회용 DB)가 필요하다.
 
 ## 시작하기
 
@@ -101,4 +148,13 @@ E2E_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/starter_e2e_test 
 
 ## 배포
 
-Vercel에 리포지토리를 연결하고 `.env.example`의 값을 환경변수로 등록한다. 마이그레이션은 로컬/CI에서 `pnpm db:migrate`로 적용한다.
+1. Vercel에 리포지토리를 연결하고 `.env.example`의 값을 환경변수로 등록한다: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`(배포 주소).
+2. 마이그레이션은 로컬/CI에서 `pnpm db:migrate`로 적용한다 (`DATABASE_MIGRATION_URL` 필요).
+3. Supabase → Authentication → URL Configuration의 Site URL과 Redirect URL에 **배포 주소**(`https://<도메인>/auth/callback`)를 추가한다. 빠뜨리면 로그인 후 복귀와 비밀번호 재설정 링크가 동작하지 않는다.
+4. 공개 서비스라면 Supabase → Authentication → Attack Protection(CAPTCHA 등)에서 가입·로그인 시도 제한을 켠다. 글·댓글·신고의 도배 방지는 앱에 들어 있지만 가입·로그인 제한은 Supabase 설정이다.
+
+## 알려진 한계
+
+- 실제 Supabase 연동(이메일 발송·Google 로그인)은 이 템플릿 안에서 자동 검증되지 않는다. 연결 직후 가입 → 로그인 → 글쓰기를 한 번 직접 눌러 확인한다.
+- 모든 페이지가 요청 시점에 렌더링되어 CDN 캐시가 없다. 소규모에는 충분하며, 병목이 생기면 `docs/architecture.md`의 캐시 절을 따른다.
+- 검색·이미지 업로드·알림은 기본에 없다. 추가 절차는 [`docs/modules.md`](./docs/modules.md).
