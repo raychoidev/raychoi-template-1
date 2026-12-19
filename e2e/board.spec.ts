@@ -42,8 +42,11 @@ test("작성자: 보호 경로 → 로그인 → 글 → 좋아요 → 댓글 �
   expect(await page.locator("article div.whitespace-pre-wrap").innerText()).toContain("\n")
 
   // 좋아요: 낙관적 업데이트 + 서버 반영
+  // 낙관적 UI는 서버 응답 전에 바뀌므로, 액션 요청이 끝난 뒤에 새로고침해야 "서버 반영"을 검증할 수 있다.
+  const likeRequest = page.waitForResponse((r) => r.request().method() === "POST" && r.url() === page.url())
   await page.locator("button[aria-pressed]").click()
   await expect(page.locator("button[aria-pressed='true']")).toHaveText("1")
+  await likeRequest
   await page.reload()
   await expect(page.locator("button[aria-pressed='true']")).toHaveCount(1)
 
